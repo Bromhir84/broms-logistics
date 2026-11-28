@@ -18,6 +18,27 @@ npm run build    # production bundle → dist/
 npm run preview  # serve dist locally
 ```
 
+## Docker (Windows / any host)
+
+Production static build served by nginx. Requires [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) (Linux containers) or another Docker Engine with Compose v2.
+
+```powershell
+# From the repo root (e.g. D:\git\broms-logistics)
+docker compose up -d --build
+```
+
+Open **http://localhost:8080**. Compose project name: `broms-logistics` (container `broms-logistics-web`).
+
+```powershell
+docker compose ps
+docker compose logs -f web
+docker compose down
+```
+
+On Windows Server / Docker Desktop: keep the engine in **Linux containers** mode (default). Port **8080** maps to nginx **80** inside the container. Firewall: allow inbound TCP 8080 if you need LAN access beyond localhost.
+
+This path serves the **web MVP only** — not the Tauri desktop wrapper.
+
 ## Desktop wrapper (Tauri)
 
 Optional scaffold under `src-tauri/`. Requires [Rust](https://rustup.rs/) and Tauri system deps.
