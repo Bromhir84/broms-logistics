@@ -1,0 +1,15 @@
+# Broms Incremental Logistics — static web MVP behind nginx
+# Host: http://localhost:8080 (Docker Desktop / WSL2 on Windows)
+
+name: broms-logistics
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: broms-logistics:web
+    container_name: broms-logistics-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
