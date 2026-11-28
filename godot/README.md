@@ -1,4 +1,4 @@
-# Broms Incremental Logistics — Godot 4
+﻿# Broms Incremental Logistics — Godot 4
 
 **Ship target.** Playable vertical slice in Godot 4.5 (GDScript). Sim rules are a conceptual reimplementation of the React `src/sim/` MVP — not a web wrap.
 
@@ -38,3 +38,10 @@ Saves and leaderboard stub live under Godot `user://` (typically `%APPDATA%\Godo
 ## Controls
 
 Same MVP loop as the web preview: assign vans to Harbor / Ridge / Metro, buy capacity, pause/speed, save/load, perishable spoil breaks lanes, Ascend at soft wall, Board for stub scores.
+
+## Windows download (prebuilt)
+
+https://github.com/Bromhir84/broms-logistics/releases/download/v0.1.0-godot-windows/BromsLogistics-windows-x64.zip
+
+Unzip → double-click `BromsLogistics.exe` (keep `.pck` in the same folder).
+
