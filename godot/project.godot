@@ -1,0 +1,20 @@
+; Engine configuration file.
+; Godot 4 vertical slice — Broms Incremental Logistics
+config_version=5
+
+[application]
+config/name="Broms Incremental Logistics"
+config/description="Grow a one-van courier into a compounding parcel network."
+run/main_scene="res://ui/main.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
