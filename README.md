@@ -65,3 +65,7 @@ The playable MVP ships as the Vite web app first; Tauri wraps the same UI.
 - Larger networks / specialized fleets
 - Richer prestige loadouts; remote leaderboard seasons
 - Hard currency remains out
+
+## Repository
+
+Public MVP branch: `cursor/mvp-vertical-slice-4ed4`.

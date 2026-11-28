@@ -14,9 +14,16 @@ function cargoName(kind: CargoKind): string {
   return kind === 'perishable' ? 'Perishable parcel' : 'Standard parcel'
 }
 
+function servedCustomerIds(state: GameState): string[] {
+  const ids = new Set<string>()
+  for (const v of state.vehicles) {
+    if (v.routeCustomerId) ids.add(v.routeCustomerId)
+  }
+  return [...ids]
+}
+
 function spawnCargo(state: GameState): void {
   const depot = state.nodes.depot
-  if (depot.queue.length >= depot.capacity) return
 
   // Refresh customer demand slowly
   for (const id of CUSTOMER_IDS) {
@@ -26,15 +33,34 @@ function spawnCargo(state: GameState): void {
     }
   }
 
-  // Spawn packages toward customers that still have demand
-  const hungry = CUSTOMER_IDS.filter((id) => state.nodes[id].demand > 0)
-  if (hungry.length === 0) return
+  if (depot.queue.length >= depot.capacity) return
 
-  // Spawn rate scales lightly with prestige + upgrades
-  const spawnChance = 0.35 + Math.min(0.35, state.prestigeMult * 0.08)
+  const served = servedCustomerIds(state)
+  const hungryServed = served.filter(
+    (id) => state.nodes[id].demand > 0 && state.nodes[id].routeBrokenUntilTick <= state.tick,
+  )
+  const hungryOther = CUSTOMER_IDS.filter(
+    (id) =>
+      !served.includes(id) &&
+      state.nodes[id].demand > 0 &&
+      state.nodes[id].routeBrokenUntilTick <= state.tick,
+  )
+
+  // Prefer lanes the player is actually running so the hub can't soft-lock
+  // with cargo for unserved destinations while an assigned van sits idle.
+  const spare = depot.capacity - depot.queue.length
+  let pool = hungryServed
+  if (pool.length === 0 && spare >= Math.max(2, Math.ceil(depot.capacity * 0.35))) {
+    pool = hungryOther
+  } else if (pool.length > 0 && hungryOther.length > 0 && spare >= 3 && Math.random() < 0.15) {
+    pool = hungryOther
+  }
+  if (pool.length === 0) return
+
+  const spawnChance = 0.4 + Math.min(0.35, state.prestigeMult * 0.08)
   if (Math.random() > spawnChance) return
 
-  const destId = hungry[Math.floor(Math.random() * hungry.length)]!
+  const destId = pool[Math.floor(Math.random() * pool.length)]!
   const wantPerishable =
     state.upgrades.perishableLicense && Math.random() < 0.28 && state.xp >= XP_UNLOCKS.perishable
   const kind: CargoKind = wantPerishable ? 'perishable' : 'standard'
@@ -49,6 +75,34 @@ function spawnCargo(state: GameState): void {
     createdTick: state.tick,
   }
   depot.queue.push(pkg)
+}
+
+/** When hub is jammed with cargo no assigned van can take, dump oldest unserved parcels. */
+function relieveHubJam(state: GameState): void {
+  const depot = state.nodes.depot
+  if (depot.queue.length < depot.capacity) return
+
+  const served = new Set(servedCustomerIds(state))
+  const idleWaiting = state.vehicles.some(
+    (v) =>
+      v.status === 'idle' &&
+      v.routeCustomerId &&
+      !depot.queue.some((p) => p.destId === v.routeCustomerId && p.size <= freeSlots(v)),
+  )
+  if (!idleWaiting || served.size === 0) return
+
+  const idx = depot.queue.findIndex((p) => !served.has(p.destId))
+  if (idx < 0) return
+  const [dumped] = depot.queue.splice(idx, 1)
+  if (!dumped) return
+  state.reputation = Math.max(0, state.reputation - 1)
+  pushEvent(
+    state,
+    'fail',
+    `Hub overflow dumped ${cargoName(dumped.kind)} for ${
+      NODES.find((n) => n.id === dumped.destId)?.name ?? dumped.destId
+    } (no lane assigned). Rep −1.`,
+  )
 }
 
 function ageAndSpoil(state: GameState): void {
@@ -219,9 +273,11 @@ function processVehicles(state: GameState): void {
 }
 
 function upkeep(state: GameState): void {
-  if (state.tick > 0 && state.tick % 20 === 0) {
+  // Light fleet drain so idle networks don't print money, but early jam
+  // shouldn't bankrupt the player before they can buy a buffer.
+  if (state.tick > 0 && state.tick % 40 === 0) {
     const fleet = state.vehicles.length
-    const cost = Math.max(1, Math.floor(fleet * 2 * state.prestigeMult))
+    const cost = Math.max(1, Math.floor(fleet * state.prestigeMult))
     state.cash = Math.max(0, state.cash - cost)
   }
 }
@@ -245,6 +301,7 @@ export function tickOnce(state: GameState): void {
   state.tick += 1
   spawnCargo(state)
   ageAndSpoil(state)
+  relieveHubJam(state)
   processVehicles(state)
   upkeep(state)
   checkSoftWall(state)

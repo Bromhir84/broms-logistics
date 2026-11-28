@@ -25,6 +25,13 @@ export function NodeInspector({ state, nodeId }: Props) {
     },
     {} as Record<string, number>,
   )
+  const byDest = ns.queue.reduce(
+    (acc, c) => {
+      acc[c.destId] = (acc[c.destId] ?? 0) + 1
+      return acc
+    },
+    {} as Record<string, number>,
+  )
 
   return (
     <section className="panel inspector">
@@ -40,8 +47,18 @@ export function NodeInspector({ state, nodeId }: Props) {
               .map(([k, n]) => `${n} ${k}`)
               .join(' · ') || 'Empty — waiting for demand spawn.'}
           </p>
+          <p className="hint">
+            {Object.entries(byDest)
+              .map(
+                ([id, n]) =>
+                  `${n}→${NODES.find((node) => node.id === id)?.name ?? id}`,
+              )
+              .join(' · ') || null}
+          </p>
           {ns.queue.length >= ns.capacity && (
-            <p className="warn">Hub full — buy buffer or move cargo faster.</p>
+            <p className="warn">
+              Hub full — assign more lanes, buy buffer, or clear mismatched cargo.
+            </p>
           )}
         </>
       ) : (
